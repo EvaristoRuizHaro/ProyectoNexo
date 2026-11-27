@@ -15,11 +15,13 @@ export class PeticionBloqueada extends Error {}
 
 // Envía la conversación y entrega cada evento SSE a `alEvento` en cuanto llega.
 // Si validar() la rechaza, lanza PeticionBloqueada: no ha salido hacia la API.
-export async function enviarChat(peticion, alEvento) {
+// Con `senal` (AbortController.signal) se puede cortar a mitad: lanza un AbortError.
+export async function enviarChat(peticion, alEvento, senal) {
   const r = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(peticion),
+    signal: senal,
   });
   if (!r.ok) {
     const datos = await r.json().catch(() => ({}));

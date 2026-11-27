@@ -32,18 +32,20 @@ from dominio.modelos import (
     MODELO_BARATO,
     MODELO_POR_DEFECTO,
     ModeloLLM,
+    ModeloReglas,
     PeticionInvalida,
     calcular_coste,
     validar,
 )
-from dominio.preguntas import PREGUNTAS, SISTEMA
+from dominio.preguntas import PREGUNTAS, SISTEMA, SISTEMA_CONVERSACION
 from dominio.transportes import TransporteCaos, TransporteSimulado
 
 RAIZ = Path(__file__).parent
 DIST = RAIZ / "web" / "dist"
 RUTA_USO = RAIZ / "uso.csv"
 RUTA_USO_SIMULADO = RAIZ / "uso_simulado.csv"  # la simulación no ensucia uso.csv
-MODELOS = [MODELO_POR_DEFECTO, MODELO_BARATO]
+MODELO_REGLAS = "reglas"  # ModeloReglas: sin API, sin tokens, sin coste
+MODELOS = [MODELO_POR_DEFECTO, MODELO_BARATO, MODELO_REGLAS]
 ESFUERZOS = ["low", "medium", "high"]
 
 
@@ -143,6 +145,7 @@ class Manejador(BaseHTTPRequestHandler):
         effort = datos.get("effort") if datos.get("effort") in ESFUERZOS else "low"
         caos = max(0, min(MAX_INTENTOS, int(datos.get("caos", 0))))
         simulado = bool(datos.get("simulado")) or not hay_clave()
+        sistema = SISTEMA_CONVERSACION if datos.get("conversacion") else SISTEMA
 
         # La misma validación que la consola: si falla, no sale nada hacia la API.
         try:
@@ -170,15 +173,18 @@ class Manejador(BaseHTTPRequestHandler):
                 reintentos += 1
             enviar(tipo, info)
 
+        if modelo == MODELO_REGLAS:
+            return self._reglas(mensajes, max_tokens, temperature, enviar, t0)
+
         enviar("inicio", {"modelo": modelo, "simulado": simulado, "caos": caos, "effort": effort})
-        base = TransporteSimulado() if simulado else httpx.HTTPTransport()
+        base =TransporteSimulado() if simulado else httpx.HTTPTransport()
         transporte = TransporteCaos(base, caos) if caos else base
         try:
             with ModeloLLM(
                 modelo=modelo,
                 api_key="simulado" if simulado else None,
                 ruta_csv=RUTA_USO_SIMULADO if simulado else RUTA_USO,
-                system=SISTEMA,
+                system=sistema,
                 effort=effort,
                 mostrar=False,
                 transport=transporte,
@@ -196,6 +202,23 @@ class Manejador(BaseHTTPRequestHandler):
                                 f"HTTP {e.response.status_code}. {e.response.text[:200]}")
         except Exception as e:  # noqa: BLE001 - se muestra en la interfaz
             self._error(enviar, f"{type(e).__name__}: {e}")
+
+    @staticmethod
+    def _reglas(mensajes, max_tokens, temperature, enviar, t0):
+        """Responde con ModeloReglas: al instante, sin red, sin tokens y sin escribir en el CSV.
+
+        Se envía en trozos con el mismo formato que el LLM para que se dibuje igual.
+        """
+        try:
+            enviar("inicio", {"modelo": MODELO_REGLAS, "simulado": False, "caos": 0, "effort": None})
+            respuesta = ModeloReglas.preguntar(mensajes, max_tokens=max_tokens, temperature=temperature)
+            for i, palabra in enumerate(respuesta.split(" ")):
+                enviar("trozo", {"texto": palabra if i == 0 else " " + palabra})
+            uso = {"input_tokens": 0, "output_tokens": 0, "stop_reason": "end_turn",
+                   "modelo": MODELO_REGLAS, "cost": 0.0}
+            enviar("fin", {"uso": uso, "total": (time.perf_counter() - t0) * 1000})
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     @staticmethod
     def _error(enviar, mensaje: str):

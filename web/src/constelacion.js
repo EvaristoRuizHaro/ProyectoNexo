@@ -2,12 +2,14 @@
 
 export const ANCHO = 1200;
 export const ALTO = 800;
-const RADIO = 150; // cada constelación crece dentro de este círculo
+const RADIO = 120; // cada constelación crece dentro de este círculo
 
 // Zonas del cielo donde nacen las constelaciones, en orden.
 const ZONAS = [
   [600, 380], [280, 230], [920, 220], [300, 580], [900, 590],
-  [600, 140], [600, 650], [140, 400], [1060, 410],
+  // Las siguientes, primero en los huecos que dejan las cinco primeras.
+  [1060, 410], [140, 400], [600, 140], [600, 660],
+  [150, 120], [1050, 120], [150, 690], [1050, 690],
 ];
 
 export function zona(n) {
@@ -41,7 +43,7 @@ export function siguienteEstrella(geo, largo) {
   const origen = estrellas[desde];
 
   geo.angulo += (r() - 0.5) * 2.1;
-  const paso = 20 + r() * 24;
+  const paso = 17 + r() * 20;
   let x = origen.x + Math.cos(geo.angulo) * paso;
   let y = origen.y + Math.sin(geo.angulo) * paso;
 
@@ -54,6 +56,23 @@ export function siguienteEstrella(geo, largo) {
   const estrella = { x, y, radio: 1.1 + Math.min(2.6, largo / 7), desde };
   estrellas.push(estrella);
   return estrella;
+}
+
+// Qué parte de la respuesta ocupa cada estrella: [inicio, fin) en el texto completo.
+export function tramos(fragmentos) {
+  let inicio = 0;
+  return fragmentos.map((e) => [inicio, (inicio += e.texto.length)]);
+}
+
+// Cómo va la lectura en voz alta respecto a una estrella:
+// «palabra» = la que suena ahora, «diciendo» = está en la frase actual, «leida» = ya sonó.
+export function claseLectura([a, b], lectura) {
+  if (!lectura) return "";
+  if (a <= lectura.pos && lectura.pos < b) return "palabra diciendo";
+  const clases = [];
+  if (b <= lectura.pos) clases.push("leida");
+  if (a < lectura.hasta && b > lectura.desde) clases.push("diciendo");
+  return clases.join(" ");
 }
 
 const VACIAS = new Set(
