@@ -1,0 +1,14 @@
+# Secretos
+.env
+
+# Datos generados al ejecutar
+uso.csv
+uso_simulado.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Interfaz web (web/dist SÍ se sube: así basta con Python para abrirla)
+web/node_modules/

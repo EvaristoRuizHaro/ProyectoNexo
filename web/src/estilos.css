@@ -1,0 +1,222 @@
+/* NEXO — observatorio: cada respuesta de Claude es una constelación. */
+
+:root {
+  --noche: #04060d;
+  --noche-2: #0a0f1f;
+  --cristal: rgba(9, 13, 28, 0.78);
+  --linea: rgba(150, 165, 220, 0.16);
+  --pergamino: #ece5d3;
+  --tenue: #8a90ad;
+  --apagado: #555c7a;
+  --oro: #f3c969;
+  --oro-suave: rgba(243, 201, 105, 0.16);
+  --estrella: #fff8e7;
+  --azul: #bcd0ff;
+  --rojo: #ff6b5e;
+  --rojo-suave: rgba(255, 107, 94, 0.12);
+  --verde: #9fe3a6;
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", "Iowan Old Style", Georgia, serif;
+  --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(ellipse at 30% 20%, #0d1430 0%, var(--noche) 60%) fixed, var(--noche);
+  color: var(--pergamino); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.4; }
+:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+
+.observatorio { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+
+/* ---- Cabecera ------------------------------------------------------- */
+.cabecera { display: flex; align-items: baseline; gap: 22px; padding: 18px 28px 6px; flex-wrap: wrap; }
+.marca { margin: 0; font: 400 28px/1 var(--serif); letter-spacing: 0.55em; color: var(--estrella); text-shadow: 0 0 18px rgba(255, 248, 231, 0.35); }
+.lema { margin: 0; flex: 1; color: var(--tenue); font: italic 14px var(--serif); min-width: 240px; }
+.piloto { font: 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--oro); }
+.piloto::before { content: "✦ "; }
+.piloto.real { color: var(--verde); }
+
+/* ---- Bóveda: cielo + carta ------------------------------------------ */
+.boveda { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+.cielo-marco { position: relative; min-height: 0; overflow: hidden; }
+.cielo { width: 100%; height: 100%; display: block; }
+
+.reticula circle, .reticula line { fill: none; stroke: rgba(150, 170, 255, 0.055); stroke-width: 1; }
+.ecliptica { fill: none; stroke: rgba(243, 201, 105, 0.14); stroke-dasharray: 2 7; }
+.fondo-estrella { fill: #d6dcff; animation: titilar ease-in-out infinite alternate; }
+@keyframes titilar { from { opacity: 0.15; } to { opacity: 0.9; } }
+
+.invitacion text { text-anchor: middle; fill: var(--pergamino); font: italic 26px var(--serif); opacity: 0.85; }
+.invitacion text.sub { font: 13px var(--mono); fill: var(--tenue); letter-spacing: 0.06em; font-style: normal; }
+
+/* Constelaciones */
+.constelacion { cursor: pointer; transition: opacity 0.5s; outline: none; }
+.constelacion.lejana { opacity: 0.42; }
+.constelacion.lejana:hover, .constelacion:focus-visible { opacity: 0.85; }
+
+.arista {
+  stroke: rgba(196, 208, 255, 0.42); stroke-width: 1; stroke-linecap: round;
+  stroke-dasharray: var(--largo); stroke-dashoffset: var(--largo);
+  animation: dibujar 0.7s ease-out forwards;
+}
+.activa .arista { stroke: rgba(243, 201, 105, 0.55); }
+.arista.cortada { stroke: var(--oro); stroke-dasharray: 2 4; stroke-dashoffset: 0; animation: none; }
+@keyframes dibujar { to { stroke-dashoffset: 0; } }
+
+.estrella { fill: var(--estrella); transform-box: fill-box; transform-origin: center; animation: nacer 0.6s ease-out; transition: r 0.15s; }
+.estrella.resaltada { fill: var(--oro); }
+@keyframes nacer { from { transform: scale(4); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); } }
+
+.semilla { fill: var(--azul); }
+.semilla-halo { fill: none; stroke: rgba(188, 208, 255, 0.35); stroke-width: 1; transform-box: fill-box; transform-origin: center; opacity: 0.5; }
+.gestando .semilla-halo { animation: latir 1.5s ease-in-out infinite; }
+.brillando .semilla-halo { animation: latir 2.4s ease-in-out infinite; stroke: rgba(243, 201, 105, 0.45); }
+@keyframes latir { 0%, 100% { transform: scale(0.6); opacity: 0.9; } 50% { transform: scale(1.5); opacity: 0.15; } }
+.error .semilla { fill: var(--rojo); transform-box: fill-box; transform-origin: center; animation: colapso 1.4s ease-in forwards; }
+.error .semilla-halo { stroke: var(--rojo); animation: onda 1.4s ease-out forwards; }
+@keyframes colapso { 0% { transform: scale(1.8); } 60% { transform: scale(0.4); } 100% { transform: scale(0.7); opacity: 0.6; } }
+@keyframes onda { from { transform: scale(0.5); opacity: 1; } to { transform: scale(3.5); opacity: 0; } }
+.bloqueada .semilla { fill: var(--rojo); animation: no-nace 1.6s steps(1) forwards; }
+.bloqueada .semilla-halo { stroke: var(--rojo); opacity: 0.25; }
+@keyframes no-nace { 0%, 20%, 40% { opacity: 1; } 10%, 30%, 50% { opacity: 0.1; } 100% { opacity: 0.35; } }
+
+.sensibles circle { fill: transparent; cursor: crosshair; }
+.susurro { text-anchor: middle; fill: var(--tenue); font: 12px var(--mono); letter-spacing: 0.1em; animation: parpadeo 1.3s infinite; }
+@keyframes parpadeo { 50% { opacity: 0.25; } }
+
+.rotulo { animation: aparecer 1.4s ease-out; }
+.rotulo .nombre { text-anchor: middle; fill: var(--pergamino); font: 15px var(--serif); letter-spacing: 0.42em; }
+.activa .rotulo .nombre { fill: var(--oro); }
+.rotulo .leyenda { text-anchor: middle; fill: var(--tenue); font: 10.5px var(--mono); letter-spacing: 0.04em; }
+.error .rotulo .nombre, .bloqueada .rotulo .nombre { fill: var(--rojo); }
+@keyframes aparecer { from { opacity: 0; letter-spacing: 0.9em; } }
+
+/* Cometas (429) */
+.estela {
+  stroke: url(#estela); stroke-width: 2.2; stroke-linecap: round;
+  stroke-dasharray: var(--largo); stroke-dashoffset: var(--largo);
+  animation: viaje 0.9s ease-in forwards, desvanecer 0.8s 0.9s forwards;
+}
+@keyframes viaje { to { stroke-dashoffset: 0; } }
+@keyframes desvanecer { to { opacity: 0; } }
+.impacto { fill: var(--rojo); opacity: 0; transform-box: fill-box; transform-origin: center; animation: estallido var(--espera) 0.85s ease-out forwards; }
+@keyframes estallido { 0% { opacity: 1; transform: scale(0.5); } 12% { transform: scale(2.6); } 100% { opacity: 0; transform: scale(3.4); } }
+.impacto-texto { text-anchor: middle; fill: var(--rojo); font: 600 11px var(--mono); opacity: 0; animation: aviso var(--espera) 0.85s forwards; }
+@keyframes aviso { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.cicatriz { fill: none; stroke: var(--rojo); stroke-width: 1; opacity: 0.45; }
+
+/* ---- Carta celeste -------------------------------------------------- */
+.carta {
+  border-left: 1px solid var(--linea); background: linear-gradient(180deg, rgba(10, 15, 31, 0.72), rgba(5, 8, 18, 0.85));
+  padding: 22px 26px; overflow-y: auto; display: flex; flex-direction: column; gap: 26px; min-height: 0;
+  scrollbar-color: #283050 transparent;
+}
+.carta-etiqueta { margin: 0 0 8px; font: 10.5px var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--oro); opacity: 0.85; }
+.bienvenida h2 { margin: 0 0 14px; font: italic 22px/1.3 var(--serif); }
+.preguntas { list-style: none; margin: 0; padding: 0; counter-reset: p; display: grid; gap: 2px; }
+.preguntas li { counter-increment: p; }
+.preguntas button {
+  width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid var(--linea);
+  padding: 9px 0 9px 34px; position: relative; color: var(--pergamino); font: 15px var(--serif);
+}
+.preguntas button::before { content: counter(p, upper-roman); position: absolute; left: 0; top: 11px; font: 11px var(--mono); color: var(--apagado); }
+.preguntas button:hover { color: var(--oro); }
+.preguntas button:hover::before { color: var(--oro); }
+
+.ficha-nombre { margin: 0; font: 400 26px/1.25 var(--serif); letter-spacing: 0.24em; text-transform: uppercase; color: var(--estrella); text-shadow: 0 0 22px rgba(243, 201, 105, 0.3); }
+.ficha-pregunta { margin: 8px 0 18px; font: italic 15px var(--serif); color: var(--tenue); }
+.ficha-texto { margin: 0 0 16px; font: 18px/1.7 var(--serif); }
+.ficha-texto span { border-radius: 2px; transition: background 0.15s, color 0.15s; }
+.ficha-texto span.resaltado { background: var(--oro-suave); color: var(--oro); box-shadow: 0 0 0 2px var(--oro-suave); }
+.cursor { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--oro); box-shadow: 0 0 10px var(--oro); animation: parpadeo 0.9s infinite; vertical-align: 2px; }
+.tenue { color: var(--tenue); }
+.pequeño { font-size: 12px; margin: 8px 0 0; }
+.suceso { margin: 0 0 16px; padding: 10px 12px; border-radius: 4px; font-size: 13.5px; }
+.suceso p { margin: 4px 0 0; }
+.suceso.rojo { background: var(--rojo-suave); border: 1px solid rgba(255, 107, 94, 0.35); }
+.suceso.rojo b { color: var(--rojo); }
+.suceso.ambar { background: var(--oro-suave); border: 1px solid rgba(243, 201, 105, 0.35); color: var(--oro); }
+
+.medidas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; margin: 0; padding-top: 14px; border-top: 1px solid var(--linea); }
+.medidas dt { font: 9.5px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--apagado); }
+.medidas dd { margin: 2px 0 0; font: 15px var(--mono); color: var(--pergamino); font-variant-numeric: tabular-nums; }
+.medidas dd.rojo { color: var(--rojo); }
+
+.catalogo { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--linea); }
+.indice { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 1px; max-height: 190px; overflow-y: auto; }
+.indice button { width: 100%; text-align: left; background: none; border: none; padding: 5px 6px; border-radius: 3px; font: 12px var(--mono); letter-spacing: 0.12em; color: var(--tenue); }
+.indice button span { display: inline-block; width: 42px; color: var(--apagado); }
+.indice button:hover { color: var(--pergamino); }
+.indice button[aria-pressed="true"] { background: var(--oro-suave); color: var(--oro); }
+.indice button.error, .indice button.bloqueada { color: var(--rojo); }
+.sumario { margin: 0; font: 12px var(--mono); color: var(--tenue); }
+.formula { margin: 6px 0 0; font: 12px var(--mono); }
+.formula.bien { color: var(--verde); }
+.formula.mal { color: var(--rojo); }
+
+/* ---- Consola inferior ----------------------------------------------- */
+.consola { position: relative; padding: 14px 28px 18px; border-top: 1px solid var(--linea); background: rgba(4, 6, 13, 0.85); }
+.pregunta { display: flex; gap: 10px; align-items: center; max-width: 1100px; }
+.validez { display: inline-flex; gap: 5px; padding: 0 4px; cursor: help; }
+.validez i { width: 6px; height: 6px; border-radius: 50%; background: var(--oro); box-shadow: 0 0 6px var(--oro); }
+.validez i.apagada { background: var(--rojo); box-shadow: 0 0 8px var(--rojo); animation: parpadeo 0.8s infinite; }
+.pregunta input {
+  flex: 1; min-width: 0; padding: 13px 20px; border-radius: 999px;
+  background: rgba(14, 19, 38, 0.9); border: 1px solid var(--linea); color: var(--estrella);
+  font: italic 17px var(--serif);
+}
+.pregunta input::placeholder { color: var(--apagado); }
+.pregunta input:focus { outline: none; border-color: rgba(243, 201, 105, 0.6); box-shadow: 0 0 0 4px var(--oro-suave), 0 0 30px rgba(243, 201, 105, 0.12); }
+.boton-telescopio { background: none; border: 1px solid var(--linea); border-radius: 999px; padding: 11px 18px; font: 12px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tenue); }
+.boton-telescopio:hover, .boton-telescopio[aria-expanded="true"] { color: var(--oro); border-color: rgba(243, 201, 105, 0.5); }
+.lanzar {
+  border: none; border-radius: 999px; padding: 12px 24px; background: var(--oro); color: #1d1405;
+  font: 600 13px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 0 24px rgba(243, 201, 105, 0.35);
+}
+.lanzar:not(:disabled):hover { background: #ffd986; }
+.advertencia { margin: 8px 0 0 54px; font: 12.5px var(--mono); color: var(--rojo); }
+
+.panel-telescopio {
+  position: absolute; bottom: calc(100% + 10px); right: 28px; width: 440px; z-index: 5;
+  background: rgba(7, 10, 22, 0.97); border: 1px solid var(--linea); border-radius: 10px; padding: 18px 20px;
+  display: grid; gap: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.grupo { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; }
+.grupo > span, .regla > span { font: 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tenue); }
+.opciones { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--linea); border-radius: 999px; overflow: hidden; justify-self: start; }
+.opciones button { background: none; border: none; padding: 6px 12px; font: 12px var(--mono); color: var(--tenue); }
+.opciones button + button { border-left: 1px solid var(--linea); }
+.opciones button[aria-pressed="true"] { background: var(--oro); color: #1d1405; }
+.regla { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--linea); }
+.regla b { color: var(--oro); font-weight: 600; margin-left: 6px; }
+.regla b.mal { color: var(--rojo); }
+.regla small { text-transform: none; letter-spacing: 0; color: var(--apagado); margin-left: 6px; }
+.regla input { width: 100%; accent-color: var(--oro); }
+.nota { margin: 0; font-size: 12.5px; color: var(--tenue); font-style: italic; font-family: var(--serif); }
+
+.aviso { max-width: 520px; margin: 20vh auto; padding: 0 24px; display: grid; gap: 14px; }
+.aviso pre { background: var(--noche-2); border: 1px solid var(--linea); padding: 12px; border-radius: 6px; color: var(--oro); }
+
+/* ---- Responsive ----------------------------------------------------- */
+@media (max-width: 960px) {
+  .observatorio { height: auto; }
+  .boveda { grid-template-columns: 1fr; }
+  .cielo-marco { height: 62vh; }
+  .carta { border-left: none; border-top: 1px solid var(--linea); }
+  .panel-telescopio { left: 16px; right: 16px; width: auto; }
+}
+@media (max-width: 600px) {
+  .pregunta { flex-wrap: wrap; }
+  .pregunta input { flex-basis: calc(100% - 60px); }
+  .advertencia { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .arista, .estela { stroke-dashoffset: 0; }
+}
